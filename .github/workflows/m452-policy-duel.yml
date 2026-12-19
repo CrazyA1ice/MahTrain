@@ -1,0 +1,38 @@
+name: M4.52 preregistered full-policy candidate versus Challenge four-seat duel
+on:
+  pull_request:
+    paths:
+      - "src/mahtrain_core/ai_policy_duel.py"
+      - "src/mahtrain_core/ai_pong_evidence_gate.py"
+      - "examples/run_policy_duel.py"
+      - "tests/test_m452_policy_duel.py"
+      - "docs/MATCH_M452_PREREGISTERED_FULL_POLICY_DUEL_V1.62.md"
+      - ".github/workflows/m452-policy-duel.yml"
+permissions:
+  contents: read
+jobs:
+  full-policy-duel-contract-and-real-nine-game-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "${{ matrix.python-version }}"
+      - name: Compile duel module, CLI and tests
+        run: |
+          python -m py_compile \
+            src/mahtrain_core/ai_policy_duel.py \
+            examples/run_policy_duel.py \
+            tests/test_m452_policy_duel.py
+      - name: CLI help is importable without private data
+        run: |
+          python examples/run_policy_duel.py --help
+      - name: Candidate contracts, gate fail-closed, seed exclusion and REAL games
+        run: |
+          python -W error::SyntaxWarning -m unittest discover \
+            -s tests -p 'test_m452_policy_duel.py' -v
